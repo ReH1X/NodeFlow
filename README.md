@@ -71,7 +71,7 @@ pubspec.yaml              Flutter dependencies and app metadata
 
 ## Interoperable project files
 A NodeFlow export is UTF-8 JSON. Top-level fields: format, schema_version, project, nodes, and connections.
-See [docs/AI_READING_RULES.md](docs/AI_READING_RULES.md) for practical AI reading rules, [docs/PROTOCOL.md](docs/PROTOCOL.md) for the interoperability protocol, and [format/nodeflow.schema.json](format/nodeflow.schema.json) for the machine-readable schema.
+See [docs/AI_READING_RULES.md](docs/AI_READING_RULES.md) for practical AI reading rules, [docs/AI_PROMPT_TEMPLATE.md](docs/AI_PROMPT_TEMPLATE.md) for a reusable prompt, [docs/PROTOCOL.md](docs/PROTOCOL.md) for the interoperability protocol, and [format/nodeflow.schema.json](format/nodeflow.schema.json) for the machine-readable schema. A branching example is available in [examples/branching-workflow.json](examples/branching-workflow.json).
 
 ## Continuous integration
 GitHub Actions runs Dart analysis and release builds for Android and Windows on pushes and pull requests. Build outputs are published as workflow artifacts when the jobs succeed. Open the repository's Actions tab to inspect results and download artifacts.
