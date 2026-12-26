@@ -1,0 +1,88 @@
+# NodeFlow Interoperability Protocol
+
+**Status:** Draft 0.1  
+**Format version:** 1  
+**Purpose:** make NodeFlow graphs readable by people, applications, and AI systems without requiring a specific editor.
+
+## 1. Data model
+
+A NodeFlow document is a directed graph made of nodes and connections.
+
+- Nodes contain concepts, tasks, requirements, questions, decisions, or other information.
+- Connections describe explicit relationships between nodes.
+- A connection's `from` value is its source; `to` is its destination.
+- Layout values are presentation metadata, not implied logic.
+
+The canonical machine-readable schema is [nodeflow.schema.json](../format/nodeflow.schema.json).
+
+## 2. Interoperability requirements
+
+A conforming reader:
+1. MUST parse UTF-8 JSON.
+2. MUST recognize documents with `format: "NodeFlow"`.
+3. MUST preserve node IDs and connection endpoints.
+4. MUST interpret `from -> to` as the arrow direction.
+5. MUST NOT infer edges from visual proximity or array order.
+6. MUST preserve branches, merges, cycles, and disconnected nodes.
+7. SHOULD report references to missing node IDs.
+8. SHOULD ignore unknown optional fields without discarding them when round-tripping.
+
+A conforming writer:
+1. MUST emit `format: "NodeFlow"`.
+2. MUST emit a `schema_version`.
+3. MUST use unique, non-empty node IDs.
+4. MUST reference existing node IDs from connections.
+5. SHOULD retain unknown fields when editing a document it did not create.
+
+## 3. Connection semantics
+
+| kind | Required interpretation |
+|---|---|
+| `normal` | Directed relationship from source to destination. |
+| `optional` | Directed relationship that is conditional, optional, or not guaranteed. |
+| `problem` | Directed relationship identifying a problem, warning, or issue. |
+| `both` | Relationship is meaningful in both directions. |
+
+A missing `kind` defaults to `normal`. The `label` is user-authored text and is part of the relationship meaning.
+
+## 4. AI reading procedure
+
+An AI system should:
+1. Validate the top-level structure and schema version.
+2. Build a node lookup by ID.
+3. Build incoming and outgoing adjacency lists.
+4. Detect roots, terminal nodes, branches, merges, cycles, and disconnected components.
+5. Read each node's title and body text.
+6. Read each connection's direction, label, and kind.
+7. Summarize only what is explicit; mark inferences as inferences.
+8. Ask a focused question if a missing relationship or unclear phrase blocks understanding.
+
+## 5. Semantic boundaries
+
+The following have no universal meaning unless the project explicitly defines them:
+- Node colors
+- Node positions and sizes
+- Relative distance between nodes
+- Visual ordering from left to right or top to bottom
+- Node ID naming conventions
+
+A project may define local conventions in a legend node or project metadata. Such conventions apply only to that document unless standardized later.
+
+## 6. Versioning
+
+The `schema_version` field versions the data structure and core semantics. Readers should support known versions and fail gracefully on unsupported future versions. Additive optional fields should not require a version bump unless they change interpretation.
+
+## 7. Example interpretation
+
+Given connections `A -> B`, `A -> C`, and `B -> D`, the graph expresses a branch from A to B and C, with B leading to D. It does not say whether B and C happen sequentially or in parallel unless node text or connection labels specify that.
+
+## 8. Initial conformance tests
+
+A reader should pass these cases:
+- A linear chain is read in edge direction.
+- A branch is preserved as multiple outgoing edges.
+- A merge is preserved as multiple incoming edges.
+- A cycle is reported, not flattened into a false sequence.
+- A disconnected node remains visible in the summary.
+- An orphan edge is reported without fabricating a missing node.
+- Unknown optional properties do not invalidate the document.
