@@ -6,7 +6,7 @@ The goal is simple: a person creates a graph, exports it as JSON, and another pe
 
 ## Project status
 
-Early Flutter prototype. The repository contains the application source and project configuration. It is not yet a verified release build; APK and Windows packaging still need to be built and tested on target platforms.
+Early Flutter prototype. The repository contains the application source and project configuration. Local drafts are autosaved on the device; JSON export remains the portable backup and sharing format. It is not yet a verified release build; APK and Windows packaging still need to be built and tested on target platforms.
 
 ## Planned platforms
 - Android: installable APK
@@ -16,7 +16,9 @@ Early Flutter prototype. The repository contains the application source and proj
 ## Current prototype features
 - Dark canvas with dotted background
 - Add, move, resize, and edit nodes
-- Node title, description, and colors
+- Node title, description, colors, and semantic roles (note, task, question, condition, result, error)
+- Local autosave and automatic draft restoration
+- Undo and redo for graph edits
 - Directed connections with visible arrowheads
 - Optional, problem, and bidirectional connection styles
 - Connection labels
