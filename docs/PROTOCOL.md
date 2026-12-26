@@ -37,7 +37,22 @@ A conforming writer:
 4. MUST reference existing node IDs from connections.
 5. SHOULD retain unknown fields when editing a document it did not create.
 
-## 3. Connection semantics
+## 3. Standard semantic node types
+
+The optional node field `type` describes the intended role of a node. Readers MUST preserve it and SHOULD use it to improve interpretation. Supported values:
+
+| type | Meaning |
+|---|---|
+| `note` | General information or context. |
+| `task` | An action or work item to perform. |
+| `question` | A question that needs an answer. |
+| `condition` | A condition, test, or decision point. |
+| `result` | An outcome or expected result. |
+| `error` | A problem, risk, or blocker. |
+
+If `type` is missing or unknown, readers MUST treat the node as a generic note while preserving the original value when possible. Node type alone does not define execution order or branching logic; connections and their labels remain authoritative.
+
+## 4. Connection semantics
 
 | kind | Required interpretation |
 |---|---|
@@ -48,7 +63,7 @@ A conforming writer:
 
 A missing `kind` defaults to `normal`. The `label` is user-authored text and is part of the relationship meaning.
 
-## 4. AI reading procedure
+## 5. AI reading procedure
 
 An AI system should:
 1. Validate the top-level structure and schema version.
@@ -60,7 +75,7 @@ An AI system should:
 7. Summarize only what is explicit; mark inferences as inferences.
 8. Ask a focused question if a missing relationship or unclear phrase blocks understanding.
 
-## 5. Semantic boundaries
+## 6. Semantic boundaries
 
 The following have no universal meaning unless the project explicitly defines them:
 - Node colors
@@ -71,15 +86,15 @@ The following have no universal meaning unless the project explicitly defines th
 
 A project may define local conventions in a legend node or project metadata. Such conventions apply only to that document unless standardized later.
 
-## 6. Versioning
+## 7. Versioning
 
 The `schema_version` field versions the data structure and core semantics. Readers should support known versions and fail gracefully on unsupported future versions. Additive optional fields should not require a version bump unless they change interpretation.
 
-## 7. Example interpretation
+## 8. Example interpretation
 
 Given connections `A -> B`, `A -> C`, and `B -> D`, the graph expresses a branch from A to B and C, with B leading to D. It does not say whether B and C happen sequentially or in parallel unless node text or connection labels specify that.
 
-## 8. Initial conformance tests
+## 9. Initial conformance tests
 
 A reader should pass these cases:
 - A linear chain is read in edge direction.
