@@ -15,7 +15,7 @@ A NodeFlow project is a directed graph:
 
 ## 2. File recognition
 Projects are UTF-8 JSON. Recognize a project when the top-level format field is NodeFlow and nodes and connections are arrays.
-Current interchange schema: schema_version = 1. Older exports may use version instead; readers should accept it if the remaining structure is valid.
+Current interchange schema: schema_version = 1. The machine-readable definition is [nodeflow.schema.json](../format/nodeflow.schema.json), and the broader interoperability contract is [PROTOCOL.md](PROTOCOL.md). Older exports may use version instead; readers should accept it if the remaining structure is valid.
 
 ## 3. Node fields
 | Field | Meaning | Required |
