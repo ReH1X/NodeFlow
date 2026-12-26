@@ -186,11 +186,15 @@ class GraphPainter extends CustomPainter {
     canvas.save();canvas.translate(camera.dx,camera.dy);canvas.scale(zoom);
     for(var i=0;i<edges.length;i++){
       final e=edges[i],a=nodes.where((n)=>n.id==e.from).firstOrNull,b=nodes.where((n)=>n.id==e.to).firstOrNull;if(a==null||b==null)continue;
-      final s=Offset(a.x+a.w,a.y+a.h/2),t=Offset(b.x,b.y+b.h/2),dx=math.max(45,(t.dx-s.dx).abs()*.45);
+      final s=Offset(a.x+a.w,a.y+a.h/2),t=Offset(b.x,b.y+b.h/2),dx=math.max(45.0,(t.dx-s.dx).abs()*.45).toDouble();
       final path=Path()..moveTo(s.dx,s.dy)..cubicTo(s.dx+dx,s.dy,t.dx-dx,t.dy,t.dx,t.dy);
       final c=selectedEdge==i?const Color(0xffffbd69):(e.kind=='problem'?const Color(0xfff07878):const Color(0xff80aaf0));
       final paint=Paint()..color=c..style=PaintingStyle.stroke..strokeWidth=selectedEdge==i?4:2.5;
-      if(e.kind=='optional'){\n        final samples=<Offset>[];\n        for(var q=0;q<=40;q++){final u=q/40, v=1-u;samples.add(Offset(s.dx*v*v*v+3*(s.dx+dx)*v*v*u+3*(t.dx-dx)*v*u*u+t.dx*u*u*u,s.dy*v*v*v+3*s.dy*v*v*u+3*t.dy*v*u*u+t.dy*u*u*u));}\n        for(var q=0;q<samples.length-1;q+=2){canvas.drawLine(samples[q],samples[q+1],paint);}\n      } else {canvas.drawPath(path,paint);}
+      if(e.kind=='optional'){
+        final samples=<Offset>[];
+        for(var q=0;q<=40;q++){final u=q/40, v=1-u;samples.add(Offset(s.dx*v*v*v+3*(s.dx+dx)*v*v*u+3*(t.dx-dx)*v*u*u+t.dx*u*u*u,s.dy*v*v*v+3*s.dy*v*v*u+3*t.dy*v*u*u+t.dy*u*u*u));}
+        for(var q=0;q<samples.length-1;q+=2){canvas.drawLine(samples[q],samples[q+1],paint);}
+      } else {canvas.drawPath(path,paint);}
       void arrow(Offset p,double angle){final q=Path()..moveTo(p.dx,p.dy)..lineTo(p.dx-12*math.cos(angle-.45),p.dy-12*math.sin(angle-.45))..lineTo(p.dx-12*math.cos(angle+.45),p.dy-12*math.sin(angle+.45))..close();canvas.drawPath(q,Paint()..color=c);}
       arrow(t,math.atan2(t.dy-s.dy,t.dx-s.dx));
       if(e.kind=='both')arrow(s,math.atan2(s.dy-t.dy,s.dx-t.dx));
