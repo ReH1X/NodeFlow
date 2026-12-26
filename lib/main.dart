@@ -9,15 +9,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() => runApp(const NodeFlowApp());
 
 class FlowNode {
-  FlowNode({required this.id, required this.x, required this.y, this.w=220, this.h=130, this.title='Новая нода', this.text='', this.color=0, this.type='note'});
-  String id, title, text, type;
+  FlowNode({required this.id, required this.x, required this.y, this.w=220, this.h=130, this.title='Новая нода', this.text='', this.color=0, this.type='note', this.group=''});
+  String id, title, text, type, group;
   double x, y, w, h;
   int color;
-  Map<String,dynamic> toJson()=>{'id':id,'x':x,'y':y,'w':w,'h':h,'title':title,'text':text,'color':color,'type':type};
+  Map<String,dynamic> toJson()=>{'id':id,'x':x,'y':y,'w':w,'h':h,'title':title,'text':text,'color':color,'type':type,'group':group};
   factory FlowNode.fromJson(Map<String,dynamic> j)=>FlowNode(
     id:'${j['id']}', x:(j['x'] as num?)?.toDouble()??80, y:(j['y'] as num?)?.toDouble()??80,
     w:(j['w'] as num?)?.toDouble()??220, h:(j['h'] as num?)?.toDouble()??130,
-    title:'${j['title']??'Новая нода'}', text:'${j['text']??''}', color:(j['color'] as num?)?.toInt()??0, type:'${j['type']??'note'}');
+    title:'${j['title']??'Новая нода'}', text:'${j['text']??''}', color:(j['color'] as num?)?.toInt()??0, type:'${j['type']??'note'}', group:'${j['group']??''}');
 }
 class FlowEdge {
   FlowEdge(this.from,this.to,{this.label='',this.kind='normal'});
@@ -159,6 +159,31 @@ class _EditorPageState extends State<EditorPage> {
       actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Отмена')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Сохранить'))]));
     if(ok==true){setState((){e.label=t.text;selectedEdge=i;selectedNode=null;});_scheduleAutosave();}
   }
+
+  Future<void> groupNodes() async {
+    if(nodes.length<2)return;
+    final chosen=<String>{if(selectedNode!=null)selectedNode!};
+    final name=TextEditingController();
+    final ok=await showDialog<bool>(context:context,builder:(c)=>StatefulBuilder(builder:(c,setDialog)=>AlertDialog(
+      title:const Text('Группа нод'),
+      content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        TextField(controller:name,decoration:const InputDecoration(labelText:'Название группы')),
+        const SizedBox(height:8),
+        ...nodes.map((n)=>CheckboxListTile(dense:true,contentPadding:EdgeInsets.zero,value:chosen.contains(n.id),title:Text(n.title),onChanged:(v)=>setDialog(()=>v==true?chosen.add(n.id):chosen.remove(n.id)))),
+      ])),
+      actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Отмена')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Сгруппировать'))])));
+    if(ok==true&&chosen.length>=2&&name.text.trim().isNotEmpty){
+      _rememberUndo();
+      setState((){for(final n in nodes){if(chosen.contains(n.id))n.group=name.text.trim();}});
+      _scheduleAutosave();
+    }
+  }
+  void ungroupSelected(){
+    final n=node(selectedNode);if(n==null||n.group.isEmpty)return;
+    final g=n.group;_rememberUndo();
+    setState((){for(final item in nodes){if(item.group==g)item.group='';}});
+    _scheduleAutosave();
+  }
   Future<void> colors() async {
     final n=node(selectedNode); if(n==null)return;
     final v=await showModalBottomSheet<int>(context:context,builder:(c)=>SafeArea(child:Wrap(
@@ -238,6 +263,7 @@ class _EditorPageState extends State<EditorPage> {
       IconButton(tooltip:'Повторить',onPressed:_redo.isEmpty?null:redo,icon:const Icon(Icons.redo)),
       IconButton(tooltip:'Добавить ноду',onPressed:addNode,icon:const Icon(Icons.add_box_outlined)),
       IconButton(tooltip:'Цвет ноды',onPressed:colors,icon:const Icon(Icons.palette_outlined)),
+      PopupMenuButton<String>(tooltip:'Группы',onSelected:(v){if(v=='group')groupNodes();if(v=='ungroup')ungroupSelected();},itemBuilder:(_)=>[const PopupMenuItem(value:'group',child:Text('Создать группу нод')),PopupMenuItem(value:'ungroup',enabled:node(selectedNode)?.group.isNotEmpty==true,child:const Text('Разгруппировать выбранную'))],icon:const Icon(Icons.folder_copy_outlined)),
       IconButton(tooltip:'Редактировать',onPressed:selectedNode==null?null:()=>editNode(node(selectedNode)!),icon:const Icon(Icons.edit_outlined)),
       IconButton(tooltip:'Удалить выбранное',onPressed:deleteSelected,icon:const Icon(Icons.delete_outline)),
       PopupMenuButton<String>(onSelected:(v){if(v=='save')exportJson();if(v=='open')importJson();if(v=='edge'&&selectedEdge!=null)editEdge(selectedEdge!);},itemBuilder:(_)=>[
@@ -285,7 +311,7 @@ class GraphPainter extends CustomPainter {
       canvas.drawCircle(Offset(r.left,r.center.dy),6,Paint()..color=const Color(0xff9bd8bd));
       canvas.drawCircle(Offset(r.right,r.center.dy),6,Paint()..color=const Color(0xff80aaff));
       final typeLabel={'note':'ЗАМЕТКА','task':'ЗАДАЧА','question':'ВОПРОС','condition':'УСЛОВИЕ','result':'РЕЗУЛЬТАТ','error':'ОШИБКА'}[n.type]??'ЗАМЕТКА';
-      _drawText(canvas,typeLabel,Offset(r.left+14,r.top+9),9,const Color(0xff9db9e8),bold:true,maxWidth:r.width-28,maxLines:1);
+      _drawText(canvas,typeLabel+(n.group.isNotEmpty?' • ${n.group}':''),Offset(r.left+14,r.top+9),9,const Color(0xff9db9e8),bold:true,maxWidth:r.width-28,maxLines:1);
       _drawText(canvas,n.title,Offset(r.left+14,r.top+24),14,const Color(0xffedf2fb),bold:true,maxWidth:r.width-28);
       _drawText(canvas,n.text,Offset(r.left+14,r.top+49),12,const Color(0xffb9c6d9),maxWidth:r.width-28,maxLines:6);
       canvas.drawLine(Offset(r.right-15,r.bottom),Offset(r.right,r.bottom-15),Paint()..color=const Color(0xff9aaac0)..strokeWidth=2);
