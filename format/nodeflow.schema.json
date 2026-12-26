@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/ReH1X/NodeFlow/blob/main/format/nodeflow.schema.json",
+  "$id": "https://raw.githubusercontent.com/ReH1X/NodeFlow/main/format/nodeflow.schema.json",
   "title": "NodeFlow Project",
   "description": "Interchange format for directed visual graphs created with NodeFlow.",
   "type": "object",
