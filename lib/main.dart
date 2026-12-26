@@ -113,7 +113,7 @@ class _EditorPageState extends State<EditorPage> {
     else if(selectedNode!=null){nodes.removeWhere((n)=>n.id==selectedNode);edges.removeWhere((e)=>e.from==selectedNode||e.to==selectedNode);selectedNode=null;}
   });_scheduleAutosave();}
   void portTap(FlowNode n,bool output){
-    if(output|| (linkFrom!=null&&linkFrom!=n.id))_rememberUndo();
+    if(linkFrom!=null&&linkFrom!=n.id)_rememberUndo();
     setState((){
       if(output){linkFrom=n.id;selectedNode=n.id;selectedEdge=null;}
       else if(linkFrom!=null && linkFrom!=n.id){
