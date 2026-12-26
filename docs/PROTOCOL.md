@@ -2,7 +2,7 @@
 
 **Status:** Draft 0.1  
 **Format version:** 1  
-**Purpose:** make NodeFlow graphs readable by people, applications, and AI systems without requiring a specific editor.
+**Purpose:** make NodeFlow graphs readable by people, applications, and AI systems without requiring a specific editor.\n\n## Public use\nThis protocol and the NodeFlow interchange schema are dedicated to the public domain under CC0 1.0 Universal. Anyone may copy, adapt, translate, and implement them, including commercially, without permission or attribution. https://creativecommons.org/publicdomain/zero/1.0/
 
 ## 1. Data model
 
