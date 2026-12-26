@@ -1,0 +1,217 @@
+import 'dart:convert';
+import 'dart:math' as math;
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
+
+void main() => runApp(const NodeFlowApp());
+
+class FlowNode {
+  FlowNode({required this.id, required this.x, required this.y, this.w=220, this.h=130, this.title='Новая нода', this.text='', this.color=0});
+  String id, title, text;
+  double x, y, w, h;
+  int color;
+  Map<String,dynamic> toJson()=>{'id':id,'x':x,'y':y,'w':w,'h':h,'title':title,'text':text,'color':color};
+  factory FlowNode.fromJson(Map<String,dynamic> j)=>FlowNode(
+    id:'${j['id']}', x:(j['x'] as num?)?.toDouble()??80, y:(j['y'] as num?)?.toDouble()??80,
+    w:(j['w'] as num?)?.toDouble()??220, h:(j['h'] as num?)?.toDouble()??130,
+    title:'${j['title']??'Новая нода'}', text:'${j['text']??''}', color:(j['color'] as num?)?.toInt()??0);
+}
+class FlowEdge {
+  FlowEdge(this.from,this.to,{this.label='',this.kind='normal'});
+  String from,to,label,kind;
+  Map<String,dynamic> toJson()=>{'from':from,'to':to,'label':label,'kind':kind};
+}
+
+class NodeFlowApp extends StatelessWidget {
+  const NodeFlowApp({super.key});
+  @override Widget build(BuildContext context)=>MaterialApp(
+    debugShowCheckedModeBanner:false, title:'NodeFlow',
+    theme:ThemeData.dark(useMaterial3:true).copyWith(
+      scaffoldBackgroundColor:const Color(0xff0b1020),
+      colorScheme:const ColorScheme.dark(primary:Color(0xff70a5ff),surface:Color(0xff111a2d))),
+    home:const EditorPage());
+}
+
+class EditorPage extends StatefulWidget { const EditorPage({super.key}); @override State<EditorPage> createState()=>_EditorPageState(); }
+class _EditorPageState extends State<EditorPage> {
+  final nodes=<FlowNode>[], edges=<FlowEdge>[];
+  static const palette=[Color(0xff1b2942),Color(0xff1d3b36),Color(0xff34294b),Color(0xff493522),Color(0xff492b35),Color(0xff30394a)];
+  Offset camera=Offset.zero, startFocal=Offset.zero, startCamera=Offset.zero, startNode=Offset.zero;
+  double zoom=1, startW=0, startH=0, startZoom=1;
+  String? selectedNode, linkFrom, movingId;
+  int? selectedEdge;
+  bool resizing=false, panning=false, pinching=false;
+  int counter=1;
+
+  Offset world(Offset p)=>(p-camera)/zoom;
+  FlowNode? node(String? id){for(final n in nodes){if(n.id==id)return n;}return null;}
+  void addNode(){final p=world(const Offset(170,220));setState((){final id='${counter++}';nodes.add(FlowNode(id:id,x:p.dx,y:p.dy));selectedNode=id;selectedEdge=null;});}
+  void deleteSelected(){setState((){
+    if(selectedEdge!=null && selectedEdge!<edges.length){edges.removeAt(selectedEdge!);selectedEdge=null;}
+    else if(selectedNode!=null){nodes.removeWhere((n)=>n.id==selectedNode);edges.removeWhere((e)=>e.from==selectedNode||e.to==selectedNode);selectedNode=null;}
+  });}
+  void portTap(FlowNode n,bool output){
+    setState((){
+      if(output){linkFrom=n.id;selectedNode=n.id;selectedEdge=null;}
+      else if(linkFrom!=null && linkFrom!=n.id){
+        if(!edges.any((e)=>e.from==linkFrom&&e.to==n.id))edges.add(FlowEdge(linkFrom!,n.id));
+        linkFrom=null;
+      } else {selectedNode=n.id;selectedEdge=null;}
+    });
+  }
+  Future<void> editNode(FlowNode n) async {
+    final t=TextEditingController(text:n.title), d=TextEditingController(text:n.text);
+    final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
+      title:const Text('Нода'),
+      content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        TextField(controller:t,decoration:const InputDecoration(labelText:'Заголовок')),
+        TextField(controller:d,minLines:3,maxLines:8,decoration:const InputDecoration(labelText:'Описание')),
+      ])),
+      actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Отмена')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Сохранить'))]));
+    if(ok==true)setState((){n.title=t.text;n.text=d.text;});
+  }
+  Future<void> editEdge(int i) async {
+    final e=edges[i], t=TextEditingController(text:e.label);
+    final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
+      title:const Text('Связь'),
+      content:Column(mainAxisSize:MainAxisSize.min,children:[
+        TextField(controller:t,decoration:const InputDecoration(labelText:'Подпись стрелки')),
+        const SizedBox(height:8),DropdownButtonFormField<String>(value:e.kind,decoration:const InputDecoration(labelText:'Тип'),items:const [
+          DropdownMenuItem(value:'normal',child:Text('Обычная')),DropdownMenuItem(value:'optional',child:Text('Пунктирная')),
+          DropdownMenuItem(value:'problem',child:Text('Проблема / ошибка')),DropdownMenuItem(value:'both',child:Text('Двусторонняя'))],
+          onChanged:(v){if(v!=null)e.kind=v;}),
+      ]),
+      actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Отмена')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Сохранить'))]));
+    if(ok==true)setState((){e.label=t.text;selectedEdge=i;selectedNode=null;});
+  }
+  Future<void> colors() async {
+    final n=node(selectedNode); if(n==null)return;
+    final v=await showModalBottomSheet<int>(context:context,builder:(c)=>SafeArea(child:Wrap(
+      children:List.generate(palette.length,(i)=>InkWell(onTap:()=>Navigator.pop(c,i),child:Container(width:56,height:56,margin:const EdgeInsets.all(12),decoration:BoxDecoration(color:palette[i],borderRadius:BorderRadius.circular(10),border:Border.all(color:Colors.white54))))))));
+    if(v!=null)setState(()=>n.color=v);
+  }
+  Future<void> exportJson() async {
+    final data={'format':'NodeFlow','schema_version':1,'project':'Моя схема','nodes':nodes.map((n)=>n.toJson()).toList(),'connections':edges.map((e)=>e.toJson()).toList()};
+    final bytes=utf8.encode(const JsonEncoder.withIndent('  ').convert(data));
+    await Share.shareXFiles([XFile.fromData(bytes,name:'nodeflow-project.json',mimeType:'application/json')],text:'NodeFlow project');
+  }
+  Future<void> importJson() async {
+    final f=await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['json'],withData:true);
+    if(f==null)return;
+    try{
+      final j=jsonDecode(utf8.decode(f.files.single.bytes!)) as Map<String,dynamic>;
+      final ns=(j['nodes'] as List).map((v)=>FlowNode.fromJson(Map<String,dynamic>.from(v))).toList();
+      final ids=ns.map((n)=>n.id).toSet();
+      final es=(j['connections'] as List? ?? []).map((v)=>Map<String,dynamic>.from(v))
+        .where((e)=>ids.contains('${e['from']}')&&ids.contains('${e['to']}'))
+        .map((e)=>FlowEdge('${e['from']}','${e['to']}',label:'${e['label']??''}',kind:'${e['kind']??'normal'}')).toList();
+      setState((){nodes..clear()..addAll(ns);edges..clear()..addAll(es);selectedNode=null;selectedEdge=null;linkFrom=null;counter=ns.length+1;});
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Ошибка JSON: $e')));}
+  }
+  void gestureStart(ScaleStartDetails d){
+    startFocal=d.localFocalPoint;startCamera=camera;startZoom=zoom;pinching=d.pointerCount>1;
+    movingId=null;resizing=false;panning=false;
+    if(pinching){panning=true;return;}
+    final p=world(d.localFocalPoint);
+    // Ports have priority over node body.
+    for(final n in nodes.reversed){
+      final cy=n.y+n.h/2;
+      if((p-Offset(n.x+n.w,cy)).distance<18){portTap(n,true);return;}
+      if((p-Offset(n.x,cy)).distance<18){portTap(n,false);return;}
+    }
+    for(final n in nodes.reversed){
+      final r=Rect.fromLTWH(n.x,n.y,n.w,n.h);
+      if(r.contains(p)){
+        selectedNode=n.id;selectedEdge=null;
+        if(Rect.fromLTWH(r.right-25,r.bottom-25,25,25).contains(p)){resizing=true;startW=n.w;startH=n.h;}
+        else{movingId=n.id;startNode=Offset(n.x,n.y);}
+        setState((){});return;
+      }
+    }
+    // Tapping near a connector selects it for edit/delete.
+    final hit=hitEdge(p);
+    if(hit!=null){selectedEdge=hit;selectedNode=null;setState((){});return;}
+    selectedNode=null;selectedEdge=null;panning=true;setState((){});
+  }
+  int? hitEdge(Offset p){
+    for(var i=edges.length-1;i>=0;i--){
+      final e=edges[i],a=node(e.from),b=node(e.to);if(a==null||b==null)continue;
+      final s=Offset(a.x+a.w,a.y+a.h/2),t=Offset(b.x,b.y+b.h/2);
+      final dx=math.max(45,(t.dx-s.dx).abs()*.45);
+      Offset bez(double q){final u=1-q;return s*(u*u*u)+Offset(s.dx+dx,s.dy)*(3*u*u*q)+Offset(t.dx-dx,t.dy)*(3*u*q*q)+t*(q*q*q);}
+      for(var k=0;k<=30;k++){if((p-bez(k/30)).distance<12)return i;}
+    }return null;
+  }
+  void gestureUpdate(ScaleUpdateDetails d){
+    if(d.pointerCount>1 || pinching){
+      final factor=d.scale;
+      zoom=(startZoom*factor).clamp(.3,3.0);
+      final f=d.localFocalPoint;
+      camera=f-(f-startCamera)*(zoom/startZoom);
+      setState((){});return;
+    }
+    final delta=(d.localFocalPoint-startFocal)/zoom;
+    if(movingId!=null){final n=node(movingId);if(n!=null){n.x=startNode.dx+delta.dx;n.y=startNode.dy+delta.dy;}}
+    else if(resizing && selectedNode!=null){final n=node(selectedNode);if(n!=null){n.w=(startW+delta.dx).clamp(150,650);n.h=(startH+delta.dy).clamp(90,600);}}
+    else if(panning){camera=startCamera+(d.localFocalPoint-startFocal);}
+    setState((){});
+  }
+  void gestureEnd(ScaleEndDetails d){movingId=null;resizing=false;panning=false;pinching=false;}
+  @override Widget build(BuildContext context)=>Scaffold(
+    appBar:AppBar(title:const Text('NodeFlow',style:TextStyle(fontWeight:FontWeight.bold)),actions:[
+      IconButton(tooltip:'Добавить ноду',onPressed:addNode,icon:const Icon(Icons.add_box_outlined)),
+      IconButton(tooltip:'Цвет ноды',onPressed:colors,icon:const Icon(Icons.palette_outlined)),
+      IconButton(tooltip:'Редактировать',onPressed:()=>selected==null?null:editNode(selected!),icon:const Icon(Icons.edit_outlined)),
+      IconButton(tooltip:'Удалить выбранное',onPressed:deleteSelected,icon:const Icon(Icons.delete_outline)),
+      PopupMenuButton<String>(onSelected:(v){if(v=='save')exportJson();if(v=='open')importJson();if(v=='edge'&&selectedEdge!=null)editEdge(selectedEdge!);},itemBuilder:(_)=>[
+        const PopupMenuItem(value:'save',child:Text('Экспорт JSON')),const PopupMenuItem(value:'open',child:Text('Открыть JSON')),
+        PopupMenuItem(value:'edge',enabled:selectedEdge!=null,child:const Text('Редактировать стрелку'))]),
+    ]),
+    body:GestureDetector(behavior:HitTestBehavior.opaque,onScaleStart:gestureStart,onScaleUpdate:gestureUpdate,onScaleEnd:gestureEnd,
+      child:CustomPaint(size:Size.infinite,painter:GraphPainter(nodes,edges,camera,zoom,selectedNode,selectedEdge,linkFrom,palette))),
+    bottomNavigationBar:SafeArea(child:Padding(padding:const EdgeInsets.symmetric(horizontal:8,vertical:7),child:Text(
+      linkFrom!=null?'Связь: нажми на входной порт целевой ноды':'Один палец: двигай ноду или пустое поле • Два пальца: панорама/масштаб • Потяни угол ноды: размер',
+      textAlign:TextAlign.center,style:const TextStyle(color:Colors.white60,fontSize:11)))));
+}
+
+class GraphPainter extends CustomPainter {
+  GraphPainter(this.nodes,this.edges,this.camera,this.zoom,this.selectedNode,this.selectedEdge,this.linkFrom,this.palette);
+  final List<FlowNode> nodes;final List<FlowEdge> edges;final Offset camera;final double zoom;
+  final String? selectedNode,linkFrom;final int? selectedEdge;final List<Color> palette;
+  @override void paint(Canvas canvas,Size size){
+    canvas.drawColor(const Color(0xff0b1020),BlendMode.src);
+    final step=22*zoom, dot=Paint()..color=const Color(0xff263550);
+    if(step>5){for(double x=camera.dx%step;x<size.width;x+=step)for(double y=camera.dy%step;y<size.height;y+=step)canvas.drawCircle(Offset(x,y),1,dot);}
+    canvas.save();canvas.translate(camera.dx,camera.dy);canvas.scale(zoom);
+    for(var i=0;i<edges.length;i++){
+      final e=edges[i],a=nodes.where((n)=>n.id==e.from).firstOrNull,b=nodes.where((n)=>n.id==e.to).firstOrNull;if(a==null||b==null)continue;
+      final s=Offset(a.x+a.w,a.y+a.h/2),t=Offset(b.x,b.y+b.h/2),dx=math.max(45,(t.dx-s.dx).abs()*.45);
+      final path=Path()..moveTo(s.dx,s.dy)..cubicTo(s.dx+dx,s.dy,t.dx-dx,t.dy,t.dx,t.dy);
+      final c=selectedEdge==i?const Color(0xffffbd69):(e.kind=='problem'?const Color(0xfff07878):const Color(0xff80aaf0));
+      final paint=Paint()..color=c..style=PaintingStyle.stroke..strokeWidth=selectedEdge==i?4:2.5;
+      if(e.kind=='optional')paint.pathEffect=const [PathEffect.dash(7,5)];
+      canvas.drawPath(path,paint);
+      void arrow(Offset p,double angle){final q=Path()..moveTo(p.dx,p.dy)..lineTo(p.dx-12*math.cos(angle-.45),p.dy-12*math.sin(angle-.45))..lineTo(p.dx-12*math.cos(angle+.45),p.dy-12*math.sin(angle+.45))..close();canvas.drawPath(q,Paint()..color=c);}
+      arrow(t,math.atan2(t.dy-s.dy,t.dx-s.dx));
+      if(e.kind=='both')arrow(s,math.atan2(s.dy-t.dy,s.dx-t.dx));
+      if(e.label.isNotEmpty)_drawText(canvas,e.label,Offset((s.dx+t.dx)/2,(s.dy+t.dy)/2-14),12,Colors.white);
+    }
+    for(final n in nodes){
+      final r=Rect.fromLTWH(n.x,n.y,n.w,n.h),rr=RRect.fromRectAndRadius(r,const Radius.circular(12));
+      canvas.drawRRect(rr,Paint()..color=palette[n.color.clamp(0,palette.length-1)]);
+      canvas.drawRRect(rr,Paint()..color=selectedNode==n.id?const Color(0xff70a5ff):const Color(0xff405371)..style=PaintingStyle.stroke..strokeWidth=selectedNode==n.id?2.5:1);
+      canvas.drawCircle(Offset(r.left,r.center.dy),6,Paint()..color=const Color(0xff9bd8bd));
+      canvas.drawCircle(Offset(r.right,r.center.dy),6,Paint()..color=const Color(0xff80aaff));
+      _drawText(canvas,n.title,Offset(r.left+14,r.top+12),14,const Color(0xffedf2fb),bold:true,maxWidth:r.width-28);
+      _drawText(canvas,n.text,Offset(r.left+14,r.top+38),12,const Color(0xffb9c6d9),maxWidth:r.width-28,maxLines:6);
+      canvas.drawLine(Offset(r.right-15,r.bottom),Offset(r.right,r.bottom-15),Paint()..color=const Color(0xff9aaac0)..strokeWidth:2);
+      if(linkFrom==n.id)canvas.drawCircle(Offset(r.right,r.center.dy),12,Paint()..color=const Color(0x5570a5ff));
+    }
+    canvas.restore();
+  }
+  void _drawText(Canvas c,String s,Offset p,double size,Color color,{bool bold=false,double maxWidth=500,int maxLines=2}){
+    final tp=TextPainter(text:TextSpan(text:s,style:TextStyle(color:color,fontSize:size,fontWeight:bold?FontWeight.bold:FontWeight.normal)),textDirection:TextDirection.ltr,maxLines:maxLines,ellipsis:'…')..layout(maxWidth:maxWidth);tp.paint(c,p);
+  }
+  @override bool shouldRepaint(covariant GraphPainter old)=>true;
+}
