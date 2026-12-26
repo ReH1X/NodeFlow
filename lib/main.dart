@@ -160,7 +160,8 @@ class _EditorPageState extends State<EditorPage> {
           DropdownMenuItem(value:'image',child:Text('Изображение')),
         ],onChanged:(v){if(v!=null)setDialog(()=>type=v);}),
       ])),
-      actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Отмена')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Сохранить'))]));
+      actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Отмена')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Сохранить'))],
+    ),),);
     if(ok==true){setState((){n.title=t.text;n.text=d.text;n.type=type;});_scheduleAutosave();}
   }
   Future<void> editEdge(int i) async {
