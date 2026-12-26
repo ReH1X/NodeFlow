@@ -1,6 +1,6 @@
 # NodeFlow AI Reading Rules
 
-Purpose: define a predictable, tool-independent way for people and AI assistants to read NodeFlow project files. These rules are public and reusable; no access to the NodeFlow source code is required.
+Purpose: define a predictable, tool-independent way for people and AI assistants to read NodeFlow project files. These rules are public and reusable; no access to the NodeFlow source code is required.\n\n## Public use\nThis document is dedicated to the public domain under CC0 1.0 Universal. Anyone may copy, share, adapt, translate, and implement these rules, including in commercial projects, without asking permission or providing attribution. A copy of the CC0 deed is available at https://creativecommons.org/publicdomain/zero/1.0/.
 
 ## 1. Core principle
 A NodeFlow project is a directed graph:
