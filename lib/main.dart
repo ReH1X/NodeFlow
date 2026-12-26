@@ -146,14 +146,14 @@ class _EditorPageState extends State<EditorPage> {
   void gestureUpdate(ScaleUpdateDetails d){
     if(d.pointerCount>1 || pinching){
       final factor=d.scale;
-      zoom=(startZoom*factor).clamp(.3,3.0);
+      zoom=(startZoom*factor).clamp(.3,3.0).toDouble();
       final f=d.localFocalPoint;
       camera=f-(f-startCamera)*(zoom/startZoom);
       setState((){});return;
     }
     final delta=(d.localFocalPoint-startFocal)/zoom;
     if(movingId!=null){final n=node(movingId);if(n!=null){n.x=startNode.dx+delta.dx;n.y=startNode.dy+delta.dy;}}
-    else if(resizing && selectedNode!=null){final n=node(selectedNode);if(n!=null){n.w=(startW+delta.dx).clamp(150,650);n.h=(startH+delta.dy).clamp(90,600);}}
+    else if(resizing && selectedNode!=null){final n=node(selectedNode);if(n!=null){n.w=(startW+delta.dx).clamp(150,650).toDouble();n.h=(startH+delta.dy).clamp(90,600).toDouble();}}
     else if(panning){camera=startCamera+(d.localFocalPoint-startFocal);}
     setState((){});
   }
