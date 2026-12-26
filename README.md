@@ -26,10 +26,11 @@ Early Flutter prototype. The repository contains the application source and proj
 Some controls and gestures remain under active development. Please report issues with a screenshot, device/OS, and exact reproduction steps.
 
 ## Getting started
-Install the Flutter SDK and platform build tools, then run:
+Install the Flutter SDK and platform build tools. This repository starts from a source scaffold; generate the native platform folders once, then fetch dependencies:
 
 ```bash
 flutter doctor
+flutter create --platforms=android,windows .
 flutter pub get
 flutter run -d <device-id>
 ```
@@ -77,4 +78,4 @@ See docs/AI_READING_RULES.md for canonical interpretation rules and examples.
 5. Update README and AI reading rules when changing the interchange format.
 
 ## License
-No license has been selected yet. Until one is added, normal copyright applies; do not assume redistribution rights.
+The application source has no selected license yet; normal copyright applies. The public AI reading rules in docs/AI_READING_RULES.md are dedicated to the public domain under CC0 1.0, so anyone can copy, adapt, and implement them.
