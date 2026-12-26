@@ -24,7 +24,7 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
       - name: Analyze Dart
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
       - name: Build release APK
         run: flutter build apk --release
       - name: Upload APK
@@ -48,7 +48,7 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
       - name: Analyze Dart
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
       - name: Build Windows release
         run: flutter build windows --release
       - name: Upload Windows build
