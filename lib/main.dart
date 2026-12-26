@@ -162,7 +162,7 @@ class _EditorPageState extends State<EditorPage> {
     appBar:AppBar(title:const Text('NodeFlow',style:TextStyle(fontWeight:FontWeight.bold)),actions:[
       IconButton(tooltip:'Добавить ноду',onPressed:addNode,icon:const Icon(Icons.add_box_outlined)),
       IconButton(tooltip:'Цвет ноды',onPressed:colors,icon:const Icon(Icons.palette_outlined)),
-      IconButton(tooltip:'Редактировать',onPressed:()=>selected==null?null:editNode(selected!),icon:const Icon(Icons.edit_outlined)),
+      IconButton(tooltip:'Редактировать',onPressed:selectedNode==null?null:()=>editNode(node(selectedNode)!),icon:const Icon(Icons.edit_outlined)),
       IconButton(tooltip:'Удалить выбранное',onPressed:deleteSelected,icon:const Icon(Icons.delete_outline)),
       PopupMenuButton<String>(onSelected:(v){if(v=='save')exportJson();if(v=='open')importJson();if(v=='edge'&&selectedEdge!=null)editEdge(selectedEdge!);},itemBuilder:(_)=>[
         const PopupMenuItem(value:'save',child:Text('Экспорт JSON')),const PopupMenuItem(value:'open',child:Text('Открыть JSON')),
