@@ -49,8 +49,9 @@ The optional node field `type` describes the intended role of a node. Readers MU
 | `condition` | A condition, test, or decision point. |
 | `result` | An outcome or expected result. |
 | `error` | A problem, risk, or blocker. |
+| `image` | A visual reference attached to the node. `image_data` contains the image bytes encoded as base64. |
 
-If `type` is missing or unknown, readers MUST treat the node as a generic note while preserving the original value when possible. Node type alone does not define execution order or branching logic; connections and their labels remain authoritative. The optional `group` field is a user-defined group name; nodes sharing the same non-empty group value belong to the same visual/logical group. Group membership does not create connections or imply execution order.
+If `type` is missing or unknown, readers MUST treat the node as a generic note while preserving the original value when possible. Node type alone does not define execution order or branching logic; connections and their labels remain authoritative. For `image` nodes, readers SHOULD decode the optional `image_data` base64 string and display it as the node's visual reference. The data is embedded so the JSON remains portable without a separate local file. The optional `group` field is a user-defined group name; nodes sharing the same non-empty group value belong to the same visual/logical group. Group membership does not create connections or imply execution order.
 
 ## 4. Connection semantics
 
