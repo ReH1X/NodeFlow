@@ -62,7 +62,7 @@ Windows output is normally under build/windows/x64/runner/Release/.
 ```text
 lib/main.dart             Flutter UI, graph model, gestures, painter, JSON IO
 docs/AI_READING_RULES.md  Practical rules for AI readers
- docs/PROTOCOL.md         Draft interoperability protocol
+docs/PROTOCOL.md          Draft interoperability protocol
 format/nodeflow.schema.json JSON Schema for exported projects
 .github/workflows/ci.yml  Android and Windows build pipeline
 README.md                 Project overview and build instructions
