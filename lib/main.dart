@@ -146,14 +146,15 @@ class _EditorPageState extends State<EditorPage> {
   }
   Future<void> editEdge(int i) async {
     final e=edges[i], t=TextEditingController(text:e.label);
+    var kind=e.kind;
     final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
       title:const Text('Связь'),
       content:Column(mainAxisSize:MainAxisSize.min,children:[
         TextField(controller:t,decoration:const InputDecoration(labelText:'Подпись стрелки')),
-        const SizedBox(height:8),DropdownButtonFormField<String>(value:e.kind,decoration:const InputDecoration(labelText:'Тип'),items:const [
+        const SizedBox(height:8),DropdownButtonFormField<String>(value:kind,decoration:const InputDecoration(labelText:'Тип'),items:const [
           DropdownMenuItem(value:'normal',child:Text('Обычная')),DropdownMenuItem(value:'optional',child:Text('Пунктирная')),
           DropdownMenuItem(value:'problem',child:Text('Проблема / ошибка')),DropdownMenuItem(value:'both',child:Text('Двусторонняя'))],
-          onChanged:(v){if(v!=null)e.kind=v;}),
+          onChanged:(v){if(v!=null)kind=v;}),
       ]),
       actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Отмена')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Сохранить'))]));
     if(ok==true){setState((){e.label=t.text;selectedEdge=i;selectedNode=null;});_scheduleAutosave();}
