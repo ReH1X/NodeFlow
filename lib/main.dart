@@ -9,15 +9,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() => runApp(const NodeFlowApp());
 
 class FlowNode {
-  FlowNode({required this.id, required this.x, required this.y, this.w=220, this.h=130, this.title='Новая нода', this.text='', this.color=0, this.type='note', this.group=''});
-  String id, title, text, type, group;
+  FlowNode({required this.id, required this.x, required this.y, this.w=220, this.h=130, this.title='Новая нода', this.text='', this.color=0, this.type='note', this.group='', this.imageData=''});
+  String id, title, text, type, group, imageData;
   double x, y, w, h;
   int color;
-  Map<String,dynamic> toJson()=>{'id':id,'x':x,'y':y,'w':w,'h':h,'title':title,'text':text,'color':color,'type':type,'group':group};
+  Map<String,dynamic> toJson()=>{'id':id,'x':x,'y':y,'w':w,'h':h,'title':title,'text':text,'color':color,'type':type,'group':group,'image_data':imageData};
   factory FlowNode.fromJson(Map<String,dynamic> j)=>FlowNode(
     id:'${j['id']}', x:(j['x'] as num?)?.toDouble()??80, y:(j['y'] as num?)?.toDouble()??80,
     w:(j['w'] as num?)?.toDouble()??220, h:(j['h'] as num?)?.toDouble()??130,
-    title:'${j['title']??'Новая нода'}', text:'${j['text']??''}', color:(j['color'] as num?)?.toInt()??0, type:'${j['type']??'note'}', group:'${j['group']??''}');
+    title:'${j['title']??'Новая нода'}', text:'${j['text']??''}', color:(j['color'] as num?)?.toInt()??0, type:'${j['type']??'note'}', group:'${j['group']??''}', imageData:'${j['image_data']??''}');
 }
 class FlowEdge {
   FlowEdge(this.from,this.to,{this.label='',this.kind='normal'});
@@ -107,6 +107,24 @@ class _EditorPageState extends State<EditorPage> {
 
   Offset world(Offset p)=>(p-camera)/zoom;
   FlowNode? node(String? id){for(final n in nodes){if(n.id==id)return n;}return null;}
+  Future<void> addImageNode() async {
+    final picked=await FilePicker.platform.pickFiles(type:FileType.image,withData:true);
+    if(picked==null)return;
+    final file=picked.files.single, bytes=file.bytes;
+    if(bytes==null||bytes.isEmpty)return;
+    if(bytes.length>8*1024*1024){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Изображение слишком большое. Максимум — 8 МБ.')));
+      return;
+    }
+    _rememberUndo();
+    final p=world(const Offset(170,220));
+    setState((){
+      final id='\${counter++}';
+      nodes.add(FlowNode(id:id,x:p.dx,y:p.dy,w:260,h:230,title:file.name.isEmpty?'Изображение':file.name,type:'image',imageData:base64Encode(bytes)));
+      selectedNode=id;selectedEdge=null;
+    });
+    _scheduleAutosave();
+  }
   void addNode(){_rememberUndo();final p=world(const Offset(170,220));setState((){final id='${counter++}';nodes.add(FlowNode(id:id,x:p.dx,y:p.dy));selectedNode=id;selectedEdge=null;});_scheduleAutosave();}
   void deleteSelected(){if(selectedNode==null&&selectedEdge==null)return;_rememberUndo();setState((){
     if(selectedEdge!=null && selectedEdge!<edges.length){edges.removeAt(selectedEdge!);selectedEdge=null;}
@@ -139,6 +157,7 @@ class _EditorPageState extends State<EditorPage> {
           DropdownMenuItem(value:'condition',child:Text('Условие')),
           DropdownMenuItem(value:'result',child:Text('Результат')),
           DropdownMenuItem(value:'error',child:Text('Проблема / ошибка')),
+          DropdownMenuItem(value:'image',child:Text('Изображение')),
         ],onChanged:(v){if(v!=null)setDialog(()=>type=v);}),
       ])),
       actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Отмена')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Сохранить'))]));
@@ -262,6 +281,7 @@ class _EditorPageState extends State<EditorPage> {
       IconButton(tooltip:'Отменить',onPressed:_undo.isEmpty?null:undo,icon:const Icon(Icons.undo)),
       IconButton(tooltip:'Повторить',onPressed:_redo.isEmpty?null:redo,icon:const Icon(Icons.redo)),
       IconButton(tooltip:'Добавить ноду',onPressed:addNode,icon:const Icon(Icons.add_box_outlined)),
+      IconButton(tooltip:'Добавить ноду с изображением',onPressed:addImageNode,icon:const Icon(Icons.image_outlined)),
       IconButton(tooltip:'Цвет ноды',onPressed:colors,icon:const Icon(Icons.palette_outlined)),
       PopupMenuButton<String>(tooltip:'Группы',onSelected:(v){if(v=='group')groupNodes();if(v=='ungroup')ungroupSelected();},itemBuilder:(_)=>[const PopupMenuItem(value:'group',child:Text('Создать группу нод')),PopupMenuItem(value:'ungroup',enabled:node(selectedNode)?.group.isNotEmpty==true,child:const Text('Разгруппировать выбранную'))],icon:const Icon(Icons.folder_copy_outlined)),
       IconButton(tooltip:'Редактировать',onPressed:selectedNode==null?null:()=>editNode(node(selectedNode)!),icon:const Icon(Icons.edit_outlined)),
@@ -271,7 +291,17 @@ class _EditorPageState extends State<EditorPage> {
         PopupMenuItem(value:'edge',enabled:selectedEdge!=null,child:const Text('Редактировать стрелку'))]),
     ]),
     body:GestureDetector(behavior:HitTestBehavior.opaque,onScaleStart:gestureStart,onScaleUpdate:gestureUpdate,onScaleEnd:gestureEnd,
-      child:CustomPaint(size:Size.infinite,painter:GraphPainter(nodes,edges,camera,zoom,selectedNode,selectedEdge,linkFrom,palette))),
+      child:Stack(fit:StackFit.expand,children:[
+        CustomPaint(size:Size.infinite,painter:GraphPainter(nodes,edges,camera,zoom,selectedNode,selectedEdge,linkFrom,palette)),
+        ...nodes.where((n)=>n.type=='image'&&n.imageData.isNotEmpty).map((n)=>Positioned(
+          left:camera.dx+(n.x+8)*zoom,top:camera.dy+(n.y+48)*zoom,
+          width:math.max(1,(n.w-16)*zoom),height:math.max(1,(n.h-56)*zoom),
+          child:IgnorePointer(child:ClipRRect(borderRadius:BorderRadius.circular(5*zoom),child:Image.memory(
+            base64Decode(n.imageData),fit:BoxFit.cover,
+            errorBuilder:(context,error,stack)=>const Center(child:Icon(Icons.broken_image_outlined)),
+          ))),
+        )),
+      ])),
     bottomNavigationBar:SafeArea(child:Padding(padding:const EdgeInsets.symmetric(horizontal:8,vertical:7),child:Text(
       linkFrom!=null?'Связь: нажми на входной порт целевой ноды':'Один палец: двигай ноду или пустое поле • Два пальца: панорама/масштаб • Потяни угол ноды: размер',
       textAlign:TextAlign.center,style:const TextStyle(color:Colors.white60,fontSize:11)))));
@@ -310,10 +340,11 @@ class GraphPainter extends CustomPainter {
       canvas.drawRRect(rr,borderPaint);
       canvas.drawCircle(Offset(r.left,r.center.dy),6,Paint()..color=const Color(0xff9bd8bd));
       canvas.drawCircle(Offset(r.right,r.center.dy),6,Paint()..color=const Color(0xff80aaff));
-      final typeLabel={'note':'ЗАМЕТКА','task':'ЗАДАЧА','question':'ВОПРОС','condition':'УСЛОВИЕ','result':'РЕЗУЛЬТАТ','error':'ОШИБКА'}[n.type]??'ЗАМЕТКА';
+      final typeLabel={'note':'ЗАМЕТКА','task':'ЗАДАЧА','question':'ВОПРОС','condition':'УСЛОВИЕ','result':'РЕЗУЛЬТАТ','error':'ОШИБКА','image':'ИЗОБРАЖЕНИЕ'}[n.type]??'ЗАМЕТКА';
       _drawText(canvas,typeLabel+(n.group.isNotEmpty?' • ${n.group}':''),Offset(r.left+14,r.top+9),9,const Color(0xff9db9e8),bold:true,maxWidth:r.width-28,maxLines:1);
       _drawText(canvas,n.title,Offset(r.left+14,r.top+24),14,const Color(0xffedf2fb),bold:true,maxWidth:r.width-28);
-      _drawText(canvas,n.text,Offset(r.left+14,r.top+49),12,const Color(0xffb9c6d9),maxWidth:r.width-28,maxLines:6);
+      if(n.type!='image')_drawText(canvas,n.text,Offset(r.left+14,r.top+49),12,const Color(0xffb9c6d9),maxWidth:r.width-28,maxLines:6);
+      if(n.type=='image'&&n.imageData.isEmpty)_drawText(canvas,'Выберите изображение',Offset(r.left+14,r.top+58),12,const Color(0xffb9c6d9),maxWidth:r.width-28);
       canvas.drawLine(Offset(r.right-15,r.bottom),Offset(r.right,r.bottom-15),Paint()..color=const Color(0xff9aaac0)..strokeWidth=2);
       if(linkFrom==n.id)canvas.drawCircle(Offset(r.right,r.center.dy),12,Paint()..color=const Color(0x5570a5ff));
     }
