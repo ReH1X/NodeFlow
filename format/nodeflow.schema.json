@@ -25,8 +25,9 @@
         "w": {"type": "number", "exclusiveMinimum": 0},
         "h": {"type": "number", "exclusiveMinimum": 0},
         "color": {"type": "integer", "minimum": 0},
-        "type": {"type": "string", "enum": ["note", "task", "question", "condition", "result", "error"]},
-        "group": {"type": "string"}
+        "type": {"type": "string", "enum": ["note", "task", "question", "condition", "result", "error", "image"]},
+        "group": {"type": "string"},
+        "image_data": {"type": "string", "contentEncoding": "base64", "description": "Embedded image bytes encoded as base64."}
       },
       "additionalProperties": true
     },
