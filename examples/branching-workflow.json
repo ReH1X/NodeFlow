@@ -1,0 +1,53 @@
+{
+  "format": "NodeFlow",
+  "schema_version": 1,
+  "project": "Example: plan a small release",
+  "nodes": [
+    {
+      "id": "goal",
+      "title": "Goal",
+      "text": "Prepare and publish a small product update.",
+      "x": 80,
+      "y": 120,
+      "w": 230,
+      "h": 140,
+      "color": 0
+    },
+    {
+      "id": "prepare",
+      "title": "Prepare update",
+      "text": "Write release notes and assemble the build.",
+      "x": 390,
+      "y": 70,
+      "w": 230,
+      "h": 140,
+      "color": 1
+    },
+    {
+      "id": "review",
+      "title": "Review",
+      "text": "Check the build and release notes.",
+      "x": 390,
+      "y": 270,
+      "w": 230,
+      "h": 140,
+      "color": 2
+    },
+    {
+      "id": "publish",
+      "title": "Publish",
+      "text": "Make the update available to users.",
+      "x": 710,
+      "y": 170,
+      "w": 230,
+      "h": 140,
+      "color": 3
+    }
+  ],
+  "connections": [
+    {"from": "goal", "to": "prepare", "label": "Start with the release work", "kind": "normal"},
+    {"from": "goal", "to": "review", "label": "Review requirements in parallel", "kind": "normal"},
+    {"from": "prepare", "to": "publish", "label": "Build is ready", "kind": "normal"},
+    {"from": "review", "to": "publish", "label": "Review approved", "kind": "normal"}
+  ]
+}
