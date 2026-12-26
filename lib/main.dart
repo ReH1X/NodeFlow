@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() => runApp(const NodeFlowApp());
 
@@ -35,6 +37,9 @@ class NodeFlowApp extends StatelessWidget {
 
 class EditorPage extends StatefulWidget { const EditorPage({super.key}); @override State<EditorPage> createState()=>_EditorPageState(); }
 class _EditorPageState extends State<EditorPage> {
+  static const _draftKey='nodeflow.autosave.v1';
+  Timer? _saveTimer;
+  bool _restoring=false;
   final nodes=<FlowNode>[], edges=<FlowEdge>[];
   static const palette=[Color(0xff1b2942),Color(0xff1d3b36),Color(0xff34294b),Color(0xff493522),Color(0xff492b35),Color(0xff30394a)];
   Offset camera=Offset.zero, startFocal=Offset.zero, startCamera=Offset.zero, startNode=Offset.zero;
@@ -44,13 +49,41 @@ class _EditorPageState extends State<EditorPage> {
   bool resizing=false, panning=false, pinching=false;
   int counter=1;
 
+  @override void initState(){super.initState();_restoreDraft();}
+  @override void dispose(){_saveTimer?.cancel();super.dispose();}
+  Map<String,dynamic> _projectJson()=>{'format':'NodeFlow','schema_version':1,'project':'Моя схема','nodes':nodes.map((n)=>n.toJson()).toList(),'connections':edges.map((e)=>e.toJson()).toList()};
+  void _scheduleAutosave(){
+    if(_restoring)return;
+    _saveTimer?.cancel();
+    _saveTimer=Timer(const Duration(milliseconds:450),()async{
+      try{final prefs=await SharedPreferences.getInstance();await prefs.setString(_draftKey,jsonEncode(_projectJson()));}catch(_){}
+    });
+  }
+  Future<void> _restoreDraft()async{
+    _restoring=true;
+    try{
+      final prefs=await SharedPreferences.getInstance();
+      final raw=prefs.getString(_draftKey);
+      if(raw==null||raw.isEmpty){_restoring=false;return;}
+      final j=jsonDecode(raw) as Map<String,dynamic>;
+      final ns=(j['nodes'] as List? ?? []).map((v)=>FlowNode.fromJson(Map<String,dynamic>.from(v))).toList();
+      final ids=ns.map((n)=>n.id).toSet();
+      final es=(j['connections'] as List? ?? []).map((v)=>Map<String,dynamic>.from(v))
+        .where((e)=>ids.contains('${e['from']}')&&ids.contains('${e['to']}'))
+        .map((e)=>FlowEdge('${e['from']}','${e['to']}',label:'${e['label']??''}',kind:'${e['kind']??'normal'}')).toList();
+      if(!mounted)return;
+      setState((){nodes..clear()..addAll(ns);edges..clear()..addAll(es);counter=ns.length+1;});
+    }catch(_){}
+    _restoring=false;
+  }
+
   Offset world(Offset p)=>(p-camera)/zoom;
   FlowNode? node(String? id){for(final n in nodes){if(n.id==id)return n;}return null;}
-  void addNode(){final p=world(const Offset(170,220));setState((){final id='${counter++}';nodes.add(FlowNode(id:id,x:p.dx,y:p.dy));selectedNode=id;selectedEdge=null;});}
+  void addNode(){final p=world(const Offset(170,220));setState((){final id='${counter++}';nodes.add(FlowNode(id:id,x:p.dx,y:p.dy));selectedNode=id;selectedEdge=null;});_scheduleAutosave();}
   void deleteSelected(){setState((){
     if(selectedEdge!=null && selectedEdge!<edges.length){edges.removeAt(selectedEdge!);selectedEdge=null;}
     else if(selectedNode!=null){nodes.removeWhere((n)=>n.id==selectedNode);edges.removeWhere((e)=>e.from==selectedNode||e.to==selectedNode);selectedNode=null;}
-  });}
+  });_scheduleAutosave();}
   void portTap(FlowNode n,bool output){
     setState((){
       if(output){linkFrom=n.id;selectedNode=n.id;selectedEdge=null;}
@@ -59,6 +92,7 @@ class _EditorPageState extends State<EditorPage> {
         linkFrom=null;
       } else {selectedNode=n.id;selectedEdge=null;}
     });
+    _scheduleAutosave();
   }
   Future<void> editNode(FlowNode n) async {
     final t=TextEditingController(text:n.title), d=TextEditingController(text:n.text);
@@ -79,7 +113,7 @@ class _EditorPageState extends State<EditorPage> {
         ],onChanged:(v){if(v!=null)setDialog(()=>type=v);}),
       ])),
       actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Отмена')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Сохранить'))]));
-    if(ok==true)setState((){n.title=t.text;n.text=d.text;n.type=type;});
+    if(ok==true){setState((){n.title=t.text;n.text=d.text;n.type=type;});_scheduleAutosave();}
   }
   Future<void> editEdge(int i) async {
     final e=edges[i], t=TextEditingController(text:e.label);
@@ -93,16 +127,16 @@ class _EditorPageState extends State<EditorPage> {
           onChanged:(v){if(v!=null)e.kind=v;}),
       ]),
       actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Отмена')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Сохранить'))]));
-    if(ok==true)setState((){e.label=t.text;selectedEdge=i;selectedNode=null;});
+    if(ok==true){setState((){e.label=t.text;selectedEdge=i;selectedNode=null;});_scheduleAutosave();}
   }
   Future<void> colors() async {
     final n=node(selectedNode); if(n==null)return;
     final v=await showModalBottomSheet<int>(context:context,builder:(c)=>SafeArea(child:Wrap(
       children:List.generate(palette.length,(i)=>InkWell(onTap:()=>Navigator.pop(c,i),child:Container(width:56,height:56,margin:const EdgeInsets.all(12),decoration:BoxDecoration(color:palette[i],borderRadius:BorderRadius.circular(10),border:Border.all(color:Colors.white54))))))));
-    if(v!=null)setState(()=>n.color=v);
+    if(v!=null){setState(()=>n.color=v);_scheduleAutosave();}
   }
   Future<void> exportJson() async {
-    final data={'format':'NodeFlow','schema_version':1,'project':'Моя схема','nodes':nodes.map((n)=>n.toJson()).toList(),'connections':edges.map((e)=>e.toJson()).toList()};
+    final data=_projectJson();
     final bytes=utf8.encode(const JsonEncoder.withIndent('  ').convert(data));
     await Share.shareXFiles([XFile.fromData(bytes,name:'nodeflow-project.json',mimeType:'application/json')],text:'NodeFlow project');
   }
@@ -116,7 +150,7 @@ class _EditorPageState extends State<EditorPage> {
       final es=(j['connections'] as List? ?? []).map((v)=>Map<String,dynamic>.from(v))
         .where((e)=>ids.contains('${e['from']}')&&ids.contains('${e['to']}'))
         .map((e)=>FlowEdge('${e['from']}','${e['to']}',label:'${e['label']??''}',kind:'${e['kind']??'normal'}')).toList();
-      setState((){nodes..clear()..addAll(ns);edges..clear()..addAll(es);selectedNode=null;selectedEdge=null;linkFrom=null;counter=ns.length+1;});
+      setState((){nodes..clear()..addAll(ns);edges..clear()..addAll(es);selectedNode=null;selectedEdge=null;linkFrom=null;counter=ns.length+1;});_scheduleAutosave();
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Ошибка JSON: $e')));}
   }
   void gestureStart(ScaleStartDetails d){
@@ -165,7 +199,7 @@ class _EditorPageState extends State<EditorPage> {
     if(movingId!=null){final n=node(movingId);if(n!=null){n.x=startNode.dx+delta.dx;n.y=startNode.dy+delta.dy;}}
     else if(resizing && selectedNode!=null){final n=node(selectedNode);if(n!=null){n.w=(startW+delta.dx).clamp(150,650).toDouble();n.h=(startH+delta.dy).clamp(90,600).toDouble();}}
     else if(panning){camera=startCamera+(d.localFocalPoint-startFocal);}
-    setState((){});
+    setState((){});_scheduleAutosave();
   }
   void gestureEnd(ScaleEndDetails d){movingId=null;resizing=false;panning=false;pinching=false;}
   @override Widget build(BuildContext context)=>Scaffold(
