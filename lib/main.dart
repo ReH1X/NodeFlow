@@ -295,7 +295,7 @@ class _EditorPageState extends State<EditorPage> {
         CustomPaint(size:Size.infinite,painter:GraphPainter(nodes,edges,camera,zoom,selectedNode,selectedEdge,linkFrom,palette)),
         ...nodes.where((n)=>n.type=='image'&&n.imageData.isNotEmpty).map((n)=>Positioned(
           left:camera.dx+(n.x+8)*zoom,top:camera.dy+(n.y+48)*zoom,
-          width:math.max(1,(n.w-16)*zoom),height:math.max(1,(n.h-56)*zoom),
+          width:math.max(1.0,(n.w-16)*zoom),height:math.max(1.0,(n.h-56)*zoom),
           child:IgnorePointer(child:ClipRRect(borderRadius:BorderRadius.circular(5*zoom),child:Image.memory(
             base64Decode(n.imageData),fit:BoxFit.cover,
             errorBuilder:(context,error,stack)=>const Center(child:Icon(Icons.broken_image_outlined)),
