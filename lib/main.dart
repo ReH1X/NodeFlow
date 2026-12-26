@@ -119,7 +119,7 @@ class _EditorPageState extends State<EditorPage> {
     _rememberUndo();
     final p=world(const Offset(170,220));
     setState((){
-      final id='\${counter++}';
+      final id='${counter++}';
       nodes.add(FlowNode(id:id,x:p.dx,y:p.dy,w:260,h:230,title:file.name.isEmpty?'Изображение':file.name,type:'image',imageData:base64Encode(bytes)));
       selectedNode=id;selectedEdge=null;
     });
