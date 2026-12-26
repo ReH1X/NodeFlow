@@ -26,8 +26,9 @@ Current interchange schema: schema_version = 1. The machine-readable definition 
 | x, y | Canvas position | No |
 | w, h | Visual width and height | No |
 | color | Palette index / visual category | No |
+| type | Semantic role: note, task, question, condition, result, or error | No |
 
-Read title and text together. Use id only as a stable reference, not semantic content. Preserve wording and line breaks. Do not assign meaning to a color unless the project or author defines a color legend. Missing title or text means empty content, not a fatal error.
+Read title and text together. Use id only as a stable reference, not semantic content. Read `type` as a semantic hint: `note` is general information, `task` is an action, `question` needs an answer, `condition` is a decision/check, `result` is an outcome, and `error` is a problem or blocker. If type is absent, treat it as `note`. A type does not by itself establish sequence or branching. Preserve wording and line breaks. Do not assign meaning to a color unless the project or author defines a color legend. Missing title or text means empty content, not a fatal error.
 
 ## 4. Connection fields
 | Field | Meaning |
