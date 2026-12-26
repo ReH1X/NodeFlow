@@ -1,2 +1,80 @@
 # NodeFlow
-Visual node editor
+
+NodeFlow is a lightweight visual node editor for explaining tasks, ideas, requirements, and workflows through connected blocks.
+
+The goal is simple: a person creates a graph, exports it as JSON, and another person or an AI assistant can reconstruct the meaning from nodes, connections, labels, and arrow directions.
+
+## Project status
+
+Early Flutter prototype. The repository contains the application source and project configuration. It is not yet a verified release build; APK and Windows packaging still need to be built and tested on target platforms.
+
+## Planned platforms
+- Android: installable APK
+- Windows: desktop application
+- Shared JSON project format across platforms
+
+## Current prototype features
+- Dark canvas with dotted background
+- Add, move, resize, and edit nodes
+- Node title, description, and colors
+- Directed connections with visible arrowheads
+- Optional, problem, and bidirectional connection styles
+- Connection labels
+- JSON import and export/share
+- Touch and mouse canvas interaction
+
+Some controls and gestures remain under active development. Please report issues with a screenshot, device/OS, and exact reproduction steps.
+
+## Getting started
+Install the Flutter SDK and platform build tools, then run:
+
+```bash
+flutter doctor
+flutter pub get
+flutter run -d <device-id>
+```
+
+### Android
+Enable Developer options and USB debugging, connect the device, then:
+
+```bash
+flutter devices
+flutter run -d <android-device-id>
+flutter build apk --release
+```
+
+APK output is normally under build/app/outputs/flutter-apk/.
+
+### Windows
+Install Visual Studio with the Desktop development with C++ workload, then:
+
+```bash
+flutter config --enable-windows-desktop
+flutter run -d windows
+flutter build windows --release
+```
+
+Windows output is normally under build/windows/x64/runner/Release/.
+
+## Project structure
+
+```text
+lib/main.dart             Flutter UI, graph model, gestures, painter, JSON IO
+docs/AI_READING_RULES.md  Interoperability rules for people and AI assistants
+README.md                 Project overview and build instructions
+pubspec.yaml              Flutter dependencies and app metadata
+```
+
+## Interoperable project files
+A NodeFlow export is UTF-8 JSON. Top-level fields: format, schema_version, project, nodes, and connections.
+See docs/AI_READING_RULES.md for canonical interpretation rules and examples.
+
+## Contributing
+1. Create a branch for a focused change.
+2. Keep the JSON schema backwards-compatible where possible.
+3. Run dart format . and flutter analyze.
+4. Test touch and mouse interactions when changing canvas behavior.
+5. Update README and AI reading rules when changing the interchange format.
+
+## License
+No license has been selected yet. Until one is added, normal copyright applies; do not assume redistribution rights.
