@@ -203,12 +203,14 @@ class GraphPainter extends CustomPainter {
     for(final n in nodes){
       final r=Rect.fromLTWH(n.x,n.y,n.w,n.h),rr=RRect.fromRectAndRadius(r,const Radius.circular(12));
       canvas.drawRRect(rr,Paint()..color=palette[n.color.clamp(0,palette.length-1).toInt()]);
-      canvas.drawRRect(rr,Paint()..color=selectedNode==n.id?const Color(0xff70a5ff):const Color(0xff405371)..style=PaintingStyle.stroke..strokeWidth=selectedNode==n.id?2.5:1);
+      final borderPaint=Paint()..color=(selectedNode==n.id?const Color(0xff70a5ff):const Color(0xff405371));
+      borderPaint..style=PaintingStyle.stroke..strokeWidth=selectedNode==n.id?2.5:1;
+      canvas.drawRRect(rr,borderPaint);
       canvas.drawCircle(Offset(r.left,r.center.dy),6,Paint()..color=const Color(0xff9bd8bd));
       canvas.drawCircle(Offset(r.right,r.center.dy),6,Paint()..color=const Color(0xff80aaff));
       _drawText(canvas,n.title,Offset(r.left+14,r.top+12),14,const Color(0xffedf2fb),bold:true,maxWidth:r.width-28);
       _drawText(canvas,n.text,Offset(r.left+14,r.top+38),12,const Color(0xffb9c6d9),maxWidth:r.width-28,maxLines:6);
-      canvas.drawLine(Offset(r.right-15,r.bottom),Offset(r.right,r.bottom-15),Paint()..color=const Color(0xff9aaac0)..strokeWidth:2);
+      canvas.drawLine(Offset(r.right-15,r.bottom),Offset(r.right,r.bottom-15),Paint()..color=const Color(0xff9aaac0)..strokeWidth=2);
       if(linkFrom==n.id)canvas.drawCircle(Offset(r.right,r.center.dy),12,Paint()..color=const Color(0x5570a5ff));
     }
     canvas.restore();
