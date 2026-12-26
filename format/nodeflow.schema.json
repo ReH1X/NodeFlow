@@ -24,7 +24,8 @@
         "y": {"type": "number"},
         "w": {"type": "number", "exclusiveMinimum": 0},
         "h": {"type": "number", "exclusiveMinimum": 0},
-        "color": {"type": "integer", "minimum": 0}
+        "color": {"type": "integer", "minimum": 0},
+        "type": {"type": "string", "enum": ["note", "task", "question", "condition", "result", "error"]}
       },
       "additionalProperties": true
     },
