@@ -61,14 +61,20 @@ Windows output is normally under build/windows/x64/runner/Release/.
 
 ```text
 lib/main.dart             Flutter UI, graph model, gestures, painter, JSON IO
-docs/AI_READING_RULES.md  Interoperability rules for people and AI assistants
+docs/AI_READING_RULES.md  Practical rules for AI readers
+ docs/PROTOCOL.md         Draft interoperability protocol
+format/nodeflow.schema.json JSON Schema for exported projects
+.github/workflows/ci.yml  Android and Windows build pipeline
 README.md                 Project overview and build instructions
 pubspec.yaml              Flutter dependencies and app metadata
 ```
 
 ## Interoperable project files
 A NodeFlow export is UTF-8 JSON. Top-level fields: format, schema_version, project, nodes, and connections.
-See docs/AI_READING_RULES.md for canonical interpretation rules and examples.
+See [docs/AI_READING_RULES.md](docs/AI_READING_RULES.md) for practical AI reading rules, [docs/PROTOCOL.md](docs/PROTOCOL.md) for the interoperability protocol, and [format/nodeflow.schema.json](format/nodeflow.schema.json) for the machine-readable schema.
+
+## Continuous integration
+GitHub Actions runs Dart analysis and release builds for Android and Windows on pushes and pull requests. Build outputs are published as workflow artifacts when the jobs succeed. Open the repository's Actions tab to inspect results and download artifacts.
 
 ## Contributing
 1. Create a branch for a focused change.
