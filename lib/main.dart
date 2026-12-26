@@ -79,7 +79,7 @@ class _EditorPageState extends State<EditorPage> {
         ],onChanged:(v){if(v!=null)setDialog(()=>type=v);}),
       ])),
       actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Отмена')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Сохранить'))]));
-    if(ok==true)setState((){n.title=t.text;n.text=d.text;});
+    if(ok==true)setState((){n.title=t.text;n.text=d.text;n.type=type;});
   }
   Future<void> editEdge(int i) async {
     final e=edges[i], t=TextEditingController(text:e.label);
