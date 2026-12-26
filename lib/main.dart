@@ -40,6 +40,7 @@ class _EditorPageState extends State<EditorPage> {
   static const _draftKey='nodeflow.autosave.v1';
   Timer? _saveTimer;
   bool _restoring=false;
+  final _undo=<String>[], _redo=<String>[];
   final nodes=<FlowNode>[], edges=<FlowEdge>[];
   static const palette=[Color(0xff1b2942),Color(0xff1d3b36),Color(0xff34294b),Color(0xff493522),Color(0xff492b35),Color(0xff30394a)];
   Offset camera=Offset.zero, startFocal=Offset.zero, startCamera=Offset.zero, startNode=Offset.zero;
@@ -58,6 +59,33 @@ class _EditorPageState extends State<EditorPage> {
     _saveTimer=Timer(const Duration(milliseconds:450),()async{
       try{final prefs=await SharedPreferences.getInstance();await prefs.setString(_draftKey,jsonEncode(_projectJson()));}catch(_){}
     });
+  }
+  void _rememberUndo(){
+    _undo.add(jsonEncode(_projectJson()));
+    if(_undo.length>40)_undo.removeAt(0);
+    _redo.clear();
+  }
+  void _applyHistory(String raw){
+    try{
+      final j=jsonDecode(raw) as Map<String,dynamic>;
+      final ns=(j['nodes'] as List? ?? []).map((v)=>FlowNode.fromJson(Map<String,dynamic>.from(v))).toList();
+      final ids=ns.map((n)=>n.id).toSet();
+      final es=(j['connections'] as List? ?? []).map((v)=>Map<String,dynamic>.from(v))
+        .where((e)=>ids.contains('${e['from']}')&&ids.contains('${e['to']}'))
+        .map((e)=>FlowEdge('${e['from']}','${e['to']}',label:'${e['label']??''}',kind:'${e['kind']??'normal'}')).toList();
+      setState((){nodes..clear()..addAll(ns);edges..clear()..addAll(es);selectedNode=null;selectedEdge=null;linkFrom=null;counter=ns.length+1;});
+      _scheduleAutosave();
+    }catch(_){}
+  }
+  void undo(){
+    if(_undo.isEmpty)return;
+    _redo.add(jsonEncode(_projectJson()));
+    _applyHistory(_undo.removeLast());
+  }
+  void redo(){
+    if(_redo.isEmpty)return;
+    _undo.add(jsonEncode(_projectJson()));
+    _applyHistory(_redo.removeLast());
   }
   Future<void> _restoreDraft()async{
     _restoring=true;
@@ -79,12 +107,13 @@ class _EditorPageState extends State<EditorPage> {
 
   Offset world(Offset p)=>(p-camera)/zoom;
   FlowNode? node(String? id){for(final n in nodes){if(n.id==id)return n;}return null;}
-  void addNode(){final p=world(const Offset(170,220));setState((){final id='${counter++}';nodes.add(FlowNode(id:id,x:p.dx,y:p.dy));selectedNode=id;selectedEdge=null;});_scheduleAutosave();}
-  void deleteSelected(){setState((){
+  void addNode(){_rememberUndo();final p=world(const Offset(170,220));setState((){final id='${counter++}';nodes.add(FlowNode(id:id,x:p.dx,y:p.dy));selectedNode=id;selectedEdge=null;});_scheduleAutosave();}
+  void deleteSelected(){if(selectedNode==null&&selectedEdge==null)return;_rememberUndo();setState((){
     if(selectedEdge!=null && selectedEdge!<edges.length){edges.removeAt(selectedEdge!);selectedEdge=null;}
     else if(selectedNode!=null){nodes.removeWhere((n)=>n.id==selectedNode);edges.removeWhere((e)=>e.from==selectedNode||e.to==selectedNode);selectedNode=null;}
   });_scheduleAutosave();}
   void portTap(FlowNode n,bool output){
+    if(output|| (linkFrom!=null&&linkFrom!=n.id))_rememberUndo();
     setState((){
       if(output){linkFrom=n.id;selectedNode=n.id;selectedEdge=null;}
       else if(linkFrom!=null && linkFrom!=n.id){
@@ -133,7 +162,7 @@ class _EditorPageState extends State<EditorPage> {
     final n=node(selectedNode); if(n==null)return;
     final v=await showModalBottomSheet<int>(context:context,builder:(c)=>SafeArea(child:Wrap(
       children:List.generate(palette.length,(i)=>InkWell(onTap:()=>Navigator.pop(c,i),child:Container(width:56,height:56,margin:const EdgeInsets.all(12),decoration:BoxDecoration(color:palette[i],borderRadius:BorderRadius.circular(10),border:Border.all(color:Colors.white54))))))));
-    if(v!=null){setState(()=>n.color=v);_scheduleAutosave();}
+    if(v!=null){_rememberUndo();setState(()=>n.color=v);_scheduleAutosave();}
   }
   Future<void> exportJson() async {
     final data=_projectJson();
@@ -150,7 +179,7 @@ class _EditorPageState extends State<EditorPage> {
       final es=(j['connections'] as List? ?? []).map((v)=>Map<String,dynamic>.from(v))
         .where((e)=>ids.contains('${e['from']}')&&ids.contains('${e['to']}'))
         .map((e)=>FlowEdge('${e['from']}','${e['to']}',label:'${e['label']??''}',kind:'${e['kind']??'normal'}')).toList();
-      setState((){nodes..clear()..addAll(ns);edges..clear()..addAll(es);selectedNode=null;selectedEdge=null;linkFrom=null;counter=ns.length+1;});_scheduleAutosave();
+      _rememberUndo();setState((){nodes..clear()..addAll(ns);edges..clear()..addAll(es);selectedNode=null;selectedEdge=null;linkFrom=null;counter=ns.length+1;});_scheduleAutosave();
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Ошибка JSON: $e')));}
   }
   void gestureStart(ScaleStartDetails d){
@@ -167,7 +196,7 @@ class _EditorPageState extends State<EditorPage> {
     for(final n in nodes.reversed){
       final r=Rect.fromLTWH(n.x,n.y,n.w,n.h);
       if(r.contains(p)){
-        selectedNode=n.id;selectedEdge=null;
+        _rememberUndo();selectedNode=n.id;selectedEdge=null;
         if(Rect.fromLTWH(r.right-25,r.bottom-25,25,25).contains(p)){resizing=true;startW=n.w;startH=n.h;}
         else{movingId=n.id;startNode=Offset(n.x,n.y);}
         setState((){});return;
@@ -201,9 +230,11 @@ class _EditorPageState extends State<EditorPage> {
     else if(panning){camera=startCamera+(d.localFocalPoint-startFocal);}
     setState((){});_scheduleAutosave();
   }
-  void gestureEnd(ScaleEndDetails d){movingId=null;resizing=false;panning=false;pinching=false;}
+  void gestureEnd(ScaleEndDetails d){movingId=null;resizing=false;panning=false;pinching=false;_scheduleAutosave();}
   @override Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:const Text('NodeFlow',style:TextStyle(fontWeight:FontWeight.bold)),actions:[
+      IconButton(tooltip:'Отменить',onPressed:_undo.isEmpty?null:undo,icon:const Icon(Icons.undo)),
+      IconButton(tooltip:'Повторить',onPressed:_redo.isEmpty?null:redo,icon:const Icon(Icons.redo)),
       IconButton(tooltip:'Добавить ноду',onPressed:addNode,icon:const Icon(Icons.add_box_outlined)),
       IconButton(tooltip:'Цвет ноды',onPressed:colors,icon:const Icon(Icons.palette_outlined)),
       IconButton(tooltip:'Редактировать',onPressed:selectedNode==null?null:()=>editNode(node(selectedNode)!),icon:const Icon(Icons.edit_outlined)),
