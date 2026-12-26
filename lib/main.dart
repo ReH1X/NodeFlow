@@ -7,15 +7,15 @@ import 'package:share_plus/share_plus.dart';
 void main() => runApp(const NodeFlowApp());
 
 class FlowNode {
-  FlowNode({required this.id, required this.x, required this.y, this.w=220, this.h=130, this.title='Новая нода', this.text='', this.color=0});
-  String id, title, text;
+  FlowNode({required this.id, required this.x, required this.y, this.w=220, this.h=130, this.title='Новая нода', this.text='', this.color=0, this.type='note'});
+  String id, title, text, type;
   double x, y, w, h;
   int color;
-  Map<String,dynamic> toJson()=>{'id':id,'x':x,'y':y,'w':w,'h':h,'title':title,'text':text,'color':color};
+  Map<String,dynamic> toJson()=>{'id':id,'x':x,'y':y,'w':w,'h':h,'title':title,'text':text,'color':color,'type':type};
   factory FlowNode.fromJson(Map<String,dynamic> j)=>FlowNode(
     id:'${j['id']}', x:(j['x'] as num?)?.toDouble()??80, y:(j['y'] as num?)?.toDouble()??80,
     w:(j['w'] as num?)?.toDouble()??220, h:(j['h'] as num?)?.toDouble()??130,
-    title:'${j['title']??'Новая нода'}', text:'${j['text']??''}', color:(j['color'] as num?)?.toInt()??0);
+    title:'${j['title']??'Новая нода'}', text:'${j['text']??''}', color:(j['color'] as num?)?.toInt()??0, type:'${j['type']??'note'}');
 }
 class FlowEdge {
   FlowEdge(this.from,this.to,{this.label='',this.kind='normal'});
@@ -62,11 +62,21 @@ class _EditorPageState extends State<EditorPage> {
   }
   Future<void> editNode(FlowNode n) async {
     final t=TextEditingController(text:n.title), d=TextEditingController(text:n.text);
-    final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
+    var type=n.type;
+    final ok=await showDialog<bool>(context:context,builder:(c)=>StatefulBuilder(builder:(c,setDialog)=>AlertDialog(
       title:const Text('Нода'),
       content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         TextField(controller:t,decoration:const InputDecoration(labelText:'Заголовок')),
         TextField(controller:d,minLines:3,maxLines:8,decoration:const InputDecoration(labelText:'Описание')),
+        const SizedBox(height:12),
+        DropdownButtonFormField<String>(value:type,decoration:const InputDecoration(labelText:'Тип ноды'),items:const [
+          DropdownMenuItem(value:'note',child:Text('Заметка')),
+          DropdownMenuItem(value:'task',child:Text('Задача')),
+          DropdownMenuItem(value:'question',child:Text('Вопрос')),
+          DropdownMenuItem(value:'condition',child:Text('Условие')),
+          DropdownMenuItem(value:'result',child:Text('Результат')),
+          DropdownMenuItem(value:'error',child:Text('Проблема / ошибка')),
+        ],onChanged:(v){if(v!=null)setDialog(()=>type=v);}),
       ])),
       actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Отмена')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Сохранить'))]));
     if(ok==true)setState((){n.title=t.text;n.text=d.text;});
@@ -208,8 +218,10 @@ class GraphPainter extends CustomPainter {
       canvas.drawRRect(rr,borderPaint);
       canvas.drawCircle(Offset(r.left,r.center.dy),6,Paint()..color=const Color(0xff9bd8bd));
       canvas.drawCircle(Offset(r.right,r.center.dy),6,Paint()..color=const Color(0xff80aaff));
-      _drawText(canvas,n.title,Offset(r.left+14,r.top+12),14,const Color(0xffedf2fb),bold:true,maxWidth:r.width-28);
-      _drawText(canvas,n.text,Offset(r.left+14,r.top+38),12,const Color(0xffb9c6d9),maxWidth:r.width-28,maxLines:6);
+      final typeLabel={'note':'ЗАМЕТКА','task':'ЗАДАЧА','question':'ВОПРОС','condition':'УСЛОВИЕ','result':'РЕЗУЛЬТАТ','error':'ОШИБКА'}[n.type]??'ЗАМЕТКА';
+      _drawText(canvas,typeLabel,Offset(r.left+14,r.top+9),9,const Color(0xff9db9e8),bold:true,maxWidth:r.width-28,maxLines:1);
+      _drawText(canvas,n.title,Offset(r.left+14,r.top+24),14,const Color(0xffedf2fb),bold:true,maxWidth:r.width-28);
+      _drawText(canvas,n.text,Offset(r.left+14,r.top+49),12,const Color(0xffb9c6d9),maxWidth:r.width-28,maxLines:6);
       canvas.drawLine(Offset(r.right-15,r.bottom),Offset(r.right,r.bottom-15),Paint()..color=const Color(0xff9aaac0)..strokeWidth=2);
       if(linkFrom==n.id)canvas.drawCircle(Offset(r.right,r.center.dy),12,Paint()..color=const Color(0x5570a5ff));
     }
