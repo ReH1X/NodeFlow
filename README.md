@@ -2,11 +2,11 @@
 
 NodeFlow is a lightweight visual node editor for explaining tasks, ideas, requirements, and workflows through connected blocks.
 
-The goal is simple: a person creates a graph, exports it as JSON, and another person or an AI assistant can reconstruct the meaning from nodes, connections, labels, and arrow directions.
+The goal is simple: a person creates a graph, saves it as a portable `.nodeflow` file, and another person can open and continue editing it on Android or Windows. The file is UTF-8 JSON, so AI assistants and other tools can read it too.
 
 ## Project status
 
-Early Flutter prototype. The repository contains the application source and project configuration. Local drafts are autosaved on the device; JSON export remains the portable backup and sharing format. It is not yet a verified release build; APK and Windows packaging still need to be built and tested on target platforms.
+Early Flutter prototype. The repository contains the application source and project configuration. Local drafts are autosaved on the device; `.nodeflow` is the portable project format for opening, editing, and sharing. Legacy `.json` exports remain supported. It is not yet a verified release build; APK and Windows packaging still need to be built and tested on target platforms.
 
 ## Planned platforms
 - Android: installable APK
@@ -22,7 +22,8 @@ Early Flutter prototype. The repository contains the application source and proj
 - Directed connections with visible arrowheads
 - Optional, problem, and bidirectional connection styles
 - Connection labels
-- JSON import and export/share
+- Open `.nodeflow` project files and legacy `.json` files
+- Share portable `.nodeflow` project files between devices
 - Touch and mouse canvas interaction
 
 Some controls and gestures remain under active development. Please report issues with a screenshot, device/OS, and exact reproduction steps.
@@ -72,7 +73,7 @@ pubspec.yaml              Flutter dependencies and app metadata
 ```
 
 ## Interoperable project files
-A NodeFlow export is UTF-8 JSON. Top-level fields: format, schema_version, project, nodes, and connections.
+A `.nodeflow` project is UTF-8 JSON. Top-level fields: format, schema_version, project, nodes, and connections. Open it on Android or Windows to continue editing; use the app's file menu to share it with another person.
 See [docs/AI_READING_RULES.md](docs/AI_READING_RULES.md) for practical AI reading rules, [docs/AI_PROMPT_TEMPLATE.md](docs/AI_PROMPT_TEMPLATE.md) for a reusable prompt, [docs/PROTOCOL.md](docs/PROTOCOL.md) for the interoperability protocol, and [format/nodeflow.schema.json](format/nodeflow.schema.json) for the machine-readable schema. A branching example is available in [examples/branching-workflow.json](examples/branching-workflow.json).
 
 ## Continuous integration
