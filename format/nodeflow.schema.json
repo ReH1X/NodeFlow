@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/ReH1X/NodeFlow/main/format/nodeflow.schema.json",
   "title": "NodeFlow Project",
-  "description": "Interchange format for directed visual graphs created with NodeFlow.",
+  "description": "Portable .nodeflow project file. The contents are UTF-8 JSON and can be shared across NodeFlow platforms.",
   "type": "object",
   "required": ["format", "nodes", "connections"],
   "properties": {
