@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -235,6 +236,21 @@ class _EditorPageState extends State<EditorPage> {
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Открыт файл: ${picked.files.single.name}')));
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Не удалось открыть файл: $e')));}
   }
+  void wheelZoom(PointerSignalEvent event){
+    if(event is! PointerScrollEvent)return;
+    final oldZoom=zoom;
+    // Wheel up zooms in; wheel down zooms out, anchored at the cursor.
+    final factor=math.exp(-event.scrollDelta.dy*0.0015);
+    final nextZoom=(oldZoom*factor).clamp(0.3,3.0).toDouble();
+    if(nextZoom==oldZoom)return;
+    final focal=event.localPosition;
+    setState((){
+      zoom=nextZoom;
+      camera=focal-(focal-camera)*(nextZoom/oldZoom);
+    });
+    _scheduleAutosave();
+  }
+
   void gestureStart(ScaleStartDetails d){
     startFocal=d.localFocalPoint;startCamera=camera;startZoom=zoom;pinching=d.pointerCount>1;
     movingId=null;resizing=false;panning=false;
@@ -298,7 +314,7 @@ class _EditorPageState extends State<EditorPage> {
         const PopupMenuItem(value:'save',child:Text('Сохранить / передать файл .nodeflow')),const PopupMenuItem(value:'open',child:Text('Открыть файл .nodeflow / .json')),
         PopupMenuItem(value:'edge',enabled:selectedEdge!=null,child:const Text('Редактировать стрелку'))]),
     ]),
-    body:GestureDetector(behavior:HitTestBehavior.opaque,onScaleStart:gestureStart,onScaleUpdate:gestureUpdate,onScaleEnd:gestureEnd,
+    body:Listener(onPointerSignal:wheelZoom,child:GestureDetector(behavior:HitTestBehavior.opaque,onScaleStart:gestureStart,onScaleUpdate:gestureUpdate,onScaleEnd:gestureEnd,
       child:Stack(fit:StackFit.expand,children:[
         CustomPaint(size:Size.infinite,painter:GraphPainter(nodes,edges,camera,zoom,selectedNode,selectedEdge,linkFrom,palette)),
         ...nodes.where((n)=>n.type=='image'&&n.imageData.isNotEmpty).map((n)=>Positioned(
@@ -309,7 +325,7 @@ class _EditorPageState extends State<EditorPage> {
             errorBuilder:(context,error,stack)=>const Center(child:Icon(Icons.broken_image_outlined)),
           ))),
         )),
-      ])),
+      ]))),
     bottomNavigationBar:SafeArea(child:Padding(padding:const EdgeInsets.symmetric(horizontal:8,vertical:7),child:Text(
       linkFrom!=null?'Связь: нажми на входной порт целевой ноды':'Один палец: двигай ноду или пустое поле • Два пальца: панорама/масштаб • Потяни угол ноды: размер',
       textAlign:TextAlign.center,style:const TextStyle(color:Colors.white60,fontSize:11)))));
