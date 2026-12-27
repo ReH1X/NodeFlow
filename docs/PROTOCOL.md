@@ -9,7 +9,7 @@ This protocol and the NodeFlow interchange schema are dedicated to the public do
 
 ## 1. Data model
 
-A NodeFlow document is a directed graph made of nodes and connections.
+A NodeFlow document is a directed graph made of nodes and connections. The recommended portable filename extension is `.nodeflow`; the file contents are UTF-8 JSON and may also be inspected or processed by generic JSON tools. Editors SHOULD accept both `.nodeflow` and legacy `.json` files when the document identifies itself with `format: "NodeFlow"`.
 
 - Nodes contain concepts, tasks, requirements, questions, decisions, or other information.
 - Connections describe explicit relationships between nodes.
