@@ -210,23 +210,30 @@ class _EditorPageState extends State<EditorPage> {
       children:List.generate(palette.length,(i)=>InkWell(onTap:()=>Navigator.pop(c,i),child:Container(width:56,height:56,margin:const EdgeInsets.all(12),decoration:BoxDecoration(color:palette[i],borderRadius:BorderRadius.circular(10),border:Border.all(color:Colors.white54))))))));
     if(v!=null){_rememberUndo();setState(()=>n.color=v);_scheduleAutosave();}
   }
-  Future<void> exportJson() async {
-    final data=_projectJson();
-    final bytes=utf8.encode(const JsonEncoder.withIndent('  ').convert(data));
-    await Share.shareXFiles([XFile.fromData(bytes,name:'nodeflow-project.json',mimeType:'application/json')],text:'NodeFlow project');
+  Future<void> saveProjectFile() async {
+    final bytes=utf8.encode(const JsonEncoder.withIndent('  ').convert(_projectJson()));
+    await Share.shareXFiles([XFile.fromData(bytes,name:'nodeflow-project.nodeflow',mimeType:'application/json')],text:'NodeFlow project file');
   }
-  Future<void> importJson() async {
-    final f=await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['json'],withData:true);
-    if(f==null)return;
+  Future<void> openProjectFile() async {
+    final picked=await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['nodeflow','json'],withData:true);
+    if(picked==null)return;
     try{
-      final j=jsonDecode(utf8.decode(f.files.single.bytes!)) as Map<String,dynamic>;
-      final ns=(j['nodes'] as List).map((v)=>FlowNode.fromJson(Map<String,dynamic>.from(v))).toList();
+      final bytes=picked.files.single.bytes;
+      if(bytes==null||bytes.isEmpty)throw const FormatException('Не удалось прочитать файл.');
+      final decoded=jsonDecode(utf8.decode(bytes));
+      if(decoded is! Map<String,dynamic>||decoded['format']!='NodeFlow')throw const FormatException('Это не файл проекта NodeFlow.');
+      if(decoded['schema_version'] is num && (decoded['schema_version'] as num)>1)throw const FormatException('Файл создан более новой версией NodeFlow. Обновите приложение.');
+      if(decoded['nodes'] is! List)throw const FormatException('В файле отсутствует список нод.');
+      final ns=(decoded['nodes'] as List).map((v)=>FlowNode.fromJson(Map<String,dynamic>.from(v as Map))).toList();
       final ids=ns.map((n)=>n.id).toSet();
-      final es=(j['connections'] as List? ?? []).map((v)=>Map<String,dynamic>.from(v))
+      final es=(decoded['connections'] as List? ?? []).map((v)=>Map<String,dynamic>.from(v as Map))
         .where((e)=>ids.contains('${e['from']}')&&ids.contains('${e['to']}'))
         .map((e)=>FlowEdge('${e['from']}','${e['to']}',label:'${e['label']??''}',kind:'${e['kind']??'normal'}')).toList();
-      _rememberUndo();setState((){nodes..clear()..addAll(ns);edges..clear()..addAll(es);selectedNode=null;selectedEdge=null;linkFrom=null;counter=ns.length+1;});_scheduleAutosave();
-    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Ошибка JSON: $e')));}
+      _rememberUndo();
+      setState((){nodes..clear()..addAll(ns);edges..clear()..addAll(es);selectedNode=null;selectedEdge=null;linkFrom=null;counter=ns.length+1;});
+      _scheduleAutosave();
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Открыт файл: ${picked.files.single.name}')));
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Не удалось открыть файл: $e')));}
   }
   void gestureStart(ScaleStartDetails d){
     startFocal=d.localFocalPoint;startCamera=camera;startZoom=zoom;pinching=d.pointerCount>1;
@@ -287,8 +294,8 @@ class _EditorPageState extends State<EditorPage> {
       PopupMenuButton<String>(tooltip:'Группы',onSelected:(v){if(v=='group')groupNodes();if(v=='ungroup')ungroupSelected();},itemBuilder:(_)=>[const PopupMenuItem(value:'group',child:Text('Создать группу нод')),PopupMenuItem(value:'ungroup',enabled:node(selectedNode)?.group.isNotEmpty==true,child:const Text('Разгруппировать выбранную'))],icon:const Icon(Icons.folder_copy_outlined)),
       IconButton(tooltip:'Редактировать',onPressed:selectedNode==null?null:()=>editNode(node(selectedNode)!),icon:const Icon(Icons.edit_outlined)),
       IconButton(tooltip:'Удалить выбранное',onPressed:deleteSelected,icon:const Icon(Icons.delete_outline)),
-      PopupMenuButton<String>(onSelected:(v){if(v=='save')exportJson();if(v=='open')importJson();if(v=='edge'&&selectedEdge!=null)editEdge(selectedEdge!);},itemBuilder:(_)=>[
-        const PopupMenuItem(value:'save',child:Text('Экспорт JSON')),const PopupMenuItem(value:'open',child:Text('Открыть JSON')),
+      PopupMenuButton<String>(onSelected:(v){if(v=='save')saveProjectFile();if(v=='open')openProjectFile();if(v=='edge'&&selectedEdge!=null)editEdge(selectedEdge!);},itemBuilder:(_)=>[
+        const PopupMenuItem(value:'save',child:Text('Сохранить / передать файл .nodeflow')),const PopupMenuItem(value:'open',child:Text('Открыть файл .nodeflow / .json')),
         PopupMenuItem(value:'edge',enabled:selectedEdge!=null,child:const Text('Редактировать стрелку'))]),
     ]),
     body:GestureDetector(behavior:HitTestBehavior.opaque,onScaleStart:gestureStart,onScaleUpdate:gestureUpdate,onScaleEnd:gestureEnd,
