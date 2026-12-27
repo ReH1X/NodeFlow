@@ -32,7 +32,7 @@ jobs:
           import re
           path = Path('android/build.gradle.kts')
           content = path.read_text()
-          pattern = r'(?m)^subprojects\\s*\\{\\s*(?:project\\.)?evaluationDependsOn\\(\":app\"\\)\\s*\\}'
+          pattern = r'(?m)^subprojects\s*\{\s*(?:project\.)?evaluationDependsOn\(\":app\"\)\s*\}'
           match = re.search(pattern, content)
           if not match:
               raise SystemExit('Could not find subprojects evaluationDependsOn block in android/build.gradle.kts')
@@ -41,7 +41,7 @@ jobs:
                   (extensions.findByName("android") as? com.android.build.gradle.BaseExtension)?.compileSdkVersion(36)
               }
           }'''
-          content = content[:match.start()] + override + '\\n\\n' + content[match.start():]
+          content = content[:match.start()] + override + '\n\n' + content[match.start():]
           path.write_text(content)
           print('Configured compileSdk 36 for all Android modules')
           PY
